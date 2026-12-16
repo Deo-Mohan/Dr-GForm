@@ -38,16 +38,18 @@ Teachers and coordinators often manage forms across personal, departmental, exam
 ---
 
 ## Key Features
-- **Multi-Account OAuth Linking (GIS):** Connect multiple `@gmail.com` / Workspace accounts in one session (`sessionStorage`-only tokens, 1-click reconnect on expiry).
-- **Unified Dashboard (Grid & Table Views):** Live response counts, Accepting / Closed / Legacy status badges, per-form instant refresh, search (`/` shortcut), sorting, and smart tags (`Subject`, `Class/Batch`, `Semester`).
-- **One-Click Accepting Responses Toggle:** Open or close forms directly via `forms.setPublishSettings` (with fallback links for legacy forms).
-- **Single & Merged CSV Export:** Download UTF-8 BOM Excel-ready CSVs for one form or merge multiple forms into a single aligned spreadsheet.
+- **Multi-Account OAuth Linking (GIS):** Connect multiple `@gmail.com` / Workspace accounts in one browser session (`sessionStorage`-only tokens, 1-click reconnect on expiry).
+- **Unified Dashboard & Visual Analytics:** Grid and Table views with live response counts, Accepting / Closed / Legacy status badges, per-form instant refresh, `/` search, sorting, smart tags, and live **Form Status Health**, **Account Split**, and **Top 5 Forms** charts.
+- **Multi-Select Bulk Actions & In-App Response Drawer:** Select multiple forms to **Close**, **Reopen**, **Apply Tags**, or **Export Selected CSV** in one click—plus search live submissions inside Dr. GForm without opening Google Sheets.
+- **10+ Free Templates & Visual Preview:** Preview Attendance, Exam, Feedback, PTM, Consent, and Event templates—then generate real Google Forms in 1 click via Forms API, or use shared `/copy` templates.
+- **QR Codes, Auto-Refresh & Executive PDF Reports:** Generate 512px PNG QR codes for classrooms/events, monitor live exams with `30s`/`60s` auto-refresh, and print clean Principal/HOD PDF reports.
 - **HOD / Principal View-Only Summary Sheet:** Push live counts, statuses, and tags to a single shareable Google Sheet without sharing Gmail credentials.
 - **Apps Script Automation Generator:** Generate ready-to-paste `Code.gs` scripts for scheduled auto-closing and daily email digests on Google's servers for free.
 - **Dual AI Insights & Auto-Tagging (with Privacy Shield):**
   - **Cloud AI:** Bring your own **Google Gemini** (free tier), **OpenAI**, or **Custom OpenAI-Compatible** (Groq, OpenRouter, Ollama) key.
   - **Offline ~23 MB Fallback:** Optional downloadable quantized ONNX model (`Xenova/all-MiniLM-L6-v2`) that runs 100% offline and takes over automatically if Cloud AI isn't configured or hits rate limits.
   - **Automatic PII Stripping:** Strips names, emails, phone numbers, roll numbers, and Aadhaar/address columns before any Cloud AI analysis.
+- **Light, Dark & Dim Night Themes + Installable PWA:** 3-mode theme switcher (including eye-friendly Dim Night mode), sweeping shimmer skeletons, React Error Boundary, and PWA install support.
 - **Rate-Limit Safe & Offline Ready:** Built-in request pacer (`110ms` spacing), exponential backoff with jitter on HTTP `429`/`5xx`, and local caching.
 
 ---
@@ -84,6 +86,18 @@ npm run dev
 3. In **OAuth consent screen / Audience**, choose **External** in **Testing** mode, and add every Gmail address you want to link under **Test users** (up to 100 emails).
 4. In **Credentials → Create Credentials → OAuth client ID → Web application**, add `http://localhost:5173` (and your deployment URL) under **Authorized JavaScript origins** (leave *Authorized redirect URIs* blank).
 5. Paste the Client ID into the in-app **Setup Wizard** and link your accounts!
+
+---
+
+## Deployment (Vercel vs GitHub Pages)
+Because Dr. GForm is a 100% static React + Vite app, you can host it for free on either **Vercel** (recommended) or **GitHub Pages**:
+
+1. **Vercel (Recommended — Zero Config):**
+   - Import `Deo-Mohan/Dr-GForm` on [vercel.com](https://vercel.com), keep the Vite defaults (`npm run build` / `dist`), and deploy.
+   - Add your `https://your-app.vercel.app` URL to **Authorized JavaScript origins** in Google Cloud Console.
+2. **GitHub Pages:**
+   - Set `base: '/Dr-GForm/'` in `vite.config.ts` (or use a custom domain), build `dist/`, and publish via GitHub Actions (`actions/deploy-pages`).
+   - Add `https://deo-mohan.github.io` to **Authorized JavaScript origins** in Google Cloud Console.
 
 ---
 
