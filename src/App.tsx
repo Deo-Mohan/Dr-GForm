@@ -110,10 +110,10 @@ import type {
 } from './types/gform';
 
 function getInitialPage(): AppPage {
-  if (typeof window === 'undefined') return 'dashboard';
+  if (typeof window === 'undefined') return 'home';
   const hash = window.location.hash.replace('#', '');
   if (
-    hash === 'home' ||
+    hash === 'dashboard' ||
     hash === 'features' ||
     hash === 'guide' ||
     hash === 'developers' ||
@@ -121,7 +121,7 @@ function getInitialPage(): AppPage {
   ) {
     return hash;
   }
-  return 'dashboard';
+  return 'home';
 }
 
 export function App() {
@@ -220,7 +220,7 @@ export function App() {
   const navigateToPage = (page: AppPage) => {
     setActivePage(page);
     if (typeof window !== 'undefined') {
-      window.location.hash = page === 'dashboard' ? '' : page;
+      window.location.hash = page === 'home' ? '' : page;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
