@@ -9,6 +9,7 @@ import {
   ThumbsUp,
   X,
 } from 'lucide-react';
+import { AiDigestSkeleton } from './Skeletons';
 import type { AiFormDigest } from '../types/ai';
 
 interface AiInsightsModalProps {
@@ -84,14 +85,7 @@ export function AiInsightsModal({
         </div>
 
         <div className="space-y-4 p-6 text-xs">
-          {isLoading && (
-            <div className="space-y-3 py-8 text-center">
-              <Sparkles className="mx-auto h-7 w-7 animate-pulse text-emerald-600 dark:text-emerald-400" />
-              <p className="font-medium text-stone-700 dark:text-zinc-200">
-                Stripping PII &amp; generating structured insights...
-              </p>
-            </div>
-          )}
+          {isLoading && <AiDigestSkeleton />}
 
           {error && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">

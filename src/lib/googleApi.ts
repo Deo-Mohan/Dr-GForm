@@ -370,3 +370,102 @@ export async function fetchFormFullResponses(
 
   return { headers: orderedHeaders, rows };
 }
+
+export interface TemplateQuestionSpec {
+  title: string;
+  required?: boolean;
+  type: 'SHORT_TEXT' | 'PARAGRAPH' | 'RADIO';
+  options?: string[];
+}
+
+export async function createFormFromTemplate(
+  account: LinkedAccount,
+  title: string,
+  description: string,
+  questions: TemplateQuestionSpec[]
+): Promise<FormRecord> {
+  if (!account.accessToken || account.expiresAt <= Date.now()) {
+    throw new TokenExpiredError();
+  }
+
+  const createdRes = await googleApiPacer.schedule(() =>
+    fetchWithRetry('https://forms.googleapis.com/v1/forms', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${account.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        info: {
+          title: title.trim() || 'Untitled Form',
+          documentTitle: title.trim() || 'Untitled Form',
+        },
+      }),
+    })
+  );
+
+  const created = (await createdRes.json()) as GoogleFormApiResponse;
+  const formId = created.formId;
+
+  const requests: Array<Record<string, unknown>> = [];
+  if (description.trim()) {
+    requests.push({
+      updateFormInfo: {
+        info: { description: description.trim() },
+        updateMask: 'description',
+      },
+    });
+  }
+
+  questions.forEach((q, idx) => {
+    const questionItem =
+      q.type === 'RADIO'
+        ? {
+            question: {
+              required: Boolean(q.required),
+              choiceQuestion: {
+                type: 'RADIO',
+                options: (q.options ?? ['Option 1', 'Option 2']).map((v) => ({
+                  value: v,
+                })),
+              },
+            },
+          }
+        : {
+            question: {
+              required: Boolean(q.required),
+              textQuestion: {
+                paragraph: q.type === 'PARAGRAPH',
+              },
+            },
+          };
+
+    requests.push({
+      createItem: {
+        item: {
+          title: q.title,
+          questionItem,
+        },
+        location: { index: idx },
+      },
+    });
+  });
+
+  if (requests.length > 0) {
+    await googleApiPacer.schedule(() =>
+      fetchWithRetry(
+        `https://forms.googleapis.com/v1/forms/${encodeURIComponent(formId)}:batchUpdate`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${account.accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ requests }),
+        }
+      )
+    );
+  }
+
+  return syncSingleForm(account, formId);
+}

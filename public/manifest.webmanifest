@@ -1,0 +1,17 @@
+{
+  "name": "Dr. GForm — Multi-Account Google Forms Control Panel",
+  "short_name": "Dr. GForm",
+  "description": "100% browser-only multi-account Google Forms dashboard for schools, colleges, and event teams.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

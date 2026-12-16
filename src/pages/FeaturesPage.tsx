@@ -1,14 +1,20 @@
 import { motion } from 'motion/react';
 import {
   CheckCircle2,
+  CheckSquare,
   Code2,
   FileSpreadsheet,
+  LayoutTemplate,
   Lock,
   Mail,
+  MoonStar,
+  Printer,
+  QrCode,
   Share2,
   ShieldCheck,
   Sparkles,
   Tag,
+  Timer,
 } from 'lucide-react';
 import { AnimatedBadge } from '../components/AnimatedBadge';
 import PlugConnectedIcon from '../components/icons/plug-connected-icon';
@@ -100,6 +106,66 @@ const FEATURES = [
     badgeClass: 'border-emerald-200 bg-emerald-100/70 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
     badge: 'Security',
   },
+  {
+    title: '10+ Free Templates & Visual Preview',
+    description:
+      'Preview Attendance, Exam, Feedback, PTM, Consent, and Event templates—then create a real Google Form in 1 click or share /copy templates.',
+    icon: LayoutTemplate,
+    accent: 'border-t-cyan-500 bg-gradient-to-br from-cyan-50/70 via-white to-white dark:from-cyan-500/10 dark:via-zinc-900 dark:to-zinc-900',
+    iconBg: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300',
+    badgeClass: 'border-cyan-200 bg-cyan-100/70 text-cyan-800 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300',
+    badge: 'Templates',
+  },
+  {
+    title: 'Multi-Select Bulk Actions',
+    description:
+      'Select multiple forms across accounts to Bulk Close, Bulk Reopen, Bulk Tag, or Export Selected responses into one merged CSV.',
+    icon: CheckSquare,
+    accent: 'border-t-emerald-500 bg-gradient-to-br from-emerald-50/70 via-white to-white dark:from-emerald-500/10 dark:via-zinc-900 dark:to-zinc-900',
+    iconBg: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+    badgeClass: 'border-emerald-200 bg-emerald-100/70 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+    badge: 'Bulk Ops',
+  },
+  {
+    title: 'QR Codes & In-App Response Drawer',
+    description:
+      'Generate downloadable 512px PNG QR codes for classrooms/events and search live submissions inside Dr. GForm without opening Sheets.',
+    icon: QrCode,
+    accent: 'border-t-pink-500 bg-gradient-to-br from-pink-50/70 via-white to-white dark:from-pink-500/10 dark:via-zinc-900 dark:to-zinc-900',
+    iconBg: 'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300',
+    badgeClass: 'border-pink-200 bg-pink-100/70 text-pink-800 dark:border-pink-500/30 dark:bg-pink-500/15 dark:text-pink-300',
+    badge: 'Classroom',
+  },
+  {
+    title: 'Live Auto-Refresh, PDF & PWA',
+    description:
+      'Monitor live exams with 30s/60s auto-refresh, print executive PDF reports for Principals, and install Dr. GForm as a standalone app.',
+    icon: Timer,
+    accent: 'border-t-orange-500 bg-gradient-to-br from-orange-50/70 via-white to-white dark:from-orange-500/10 dark:via-zinc-900 dark:to-zinc-900',
+    iconBg: 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300',
+    badgeClass: 'border-orange-200 bg-orange-100/70 text-orange-800 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300',
+    badge: 'Exam Day',
+  },
+  {
+    title: 'Light, Dark & Night Dim Mode',
+    description:
+      'Switch between crisp Light, obsidian Dark, and eye-friendly Dim Night mode that softens harsh whites, greens, reds, and blues.',
+    icon: MoonStar,
+    accent: 'border-t-indigo-500 bg-gradient-to-br from-indigo-50/70 via-white to-white dark:from-indigo-500/10 dark:via-zinc-900 dark:to-zinc-900',
+    iconBg: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
+    badgeClass: 'border-indigo-200 bg-indigo-100/70 text-indigo-800 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300',
+    badge: 'Comfort',
+  },
+  {
+    title: 'Executive Print & PDF Reports',
+    description:
+      'Generate clean, formatted institutional summary reports in 1 click ready to print or save as PDF for management meetings.',
+    icon: Printer,
+    accent: 'border-t-stone-500 bg-gradient-to-br from-stone-100/80 via-white to-white dark:from-zinc-800/40 dark:via-zinc-900 dark:to-zinc-900',
+    iconBg: 'bg-stone-200 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300',
+    badgeClass: 'border-stone-300 bg-stone-100 text-stone-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+    badge: 'Reports',
+  },
 ];
 
 export function FeaturesPage({
@@ -128,20 +194,24 @@ export function FeaturesPage({
               control room.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <button
+              <motion.button
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={onGoToDashboard}
                 className="btn-asym bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-500"
               >
                 Open Dashboard
-              </button>
-              <button
+              </motion.button>
+              <motion.button
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={onOpenSetup}
                 className="btn-asym-mirror border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
               >
                 Configure Client ID
-              </button>
+              </motion.button>
             </div>
           </div>
           <div className="flex justify-center lg:col-span-4">
@@ -261,7 +331,7 @@ export function FeaturesPage({
           ))}
         </div>
 
-        <p className="mt-5 text-center text-xs font-semibold italic text-stone-600 dark:text-zinc-300">
+        <p className="mt-5 text-center text-xs font-semibold italic text-sky-600 dark:text-sky-400">
           ...and many more high-quality features that are really useful and make
           your management task easier.
         </p>

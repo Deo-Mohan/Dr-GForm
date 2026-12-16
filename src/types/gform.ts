@@ -1,4 +1,5 @@
 export type AppPage =
+  | 'home'
   | 'dashboard'
   | 'features'
   | 'guide'
@@ -47,11 +48,20 @@ export interface TagDefinition {
   color: string; // Tailwind color token key
 }
 
+export interface CustomTemplateLink {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  category: string;
+}
+
 export interface AppConfig {
   googleClientId: string;
   formTags: Record<string, string[]>; // formId -> tagIds[]
   tags: TagDefinition[];
   hodSummarySheetId?: string;
+  customTemplates?: CustomTemplateLink[];
 }
 
 export interface SyncProgress {

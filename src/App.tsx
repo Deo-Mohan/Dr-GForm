@@ -1,42 +1,64 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  BarChart3,
   CheckCircle2,
   FileSpreadsheet,
   FileText,
   Layers,
   LayoutGrid,
+  LayoutTemplate,
   List,
+  Lock,
+  LockOpen,
+  Menu,
+  Moon,
+  MoonStar,
+  Printer,
   RefreshCw,
   Search,
   Sparkles,
+  Sun,
+  Timer,
   Users,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { AiInsightsModal } from './components/AiInsightsModal';
 import { AiSetupModal } from './components/AiSetupModal';
+import { AnalyticsPanel } from './components/AnalyticsPanel';
+import { AnimatedNumber } from './components/AnimatedNumber';
 import { AppsScriptModal } from './components/AppsScriptModal';
 import { Backdrop } from './components/Backdrop';
+import { BrandLogo } from './components/BrandLogo';
 import { Footer } from './components/Footer';
 import { FormCard } from './components/FormCard';
 import { FormTable } from './components/FormTable';
 import { HodShareModal } from './components/HodShareModal';
+import { LiveDot } from './components/LiveDot';
 import { OnboardingGuide } from './components/OnboardingGuide';
+import { PageLoader } from './components/PageLoader';
+import { QrCodeModal } from './components/QrCodeModal';
+import { ResponseDrawer } from './components/ResponseDrawer';
 import { SetupModal } from './components/SetupModal';
 import { Sidebar } from './components/Sidebar';
+import { FormCardSkeletonGrid } from './components/Skeletons';
 import { TagManagerModal } from './components/TagManagerModal';
+import { TemplateGalleryModal } from './components/TemplateGalleryModal';
 import {
   autoTagFormsWithCloudAi,
   summarizeResponsesWithCloudAi,
 } from './lib/cloudAi';
 import { buildResponsesCsv, downloadCsvFile } from './lib/csvExport';
 import {
+  createFormFromTemplate,
   fetchFormFullResponses,
   setFormAcceptingResponses,
   syncAccountForms,
   syncSingleForm,
   TokenExpiredError,
   type FullFormResponseRow,
+  type TemplateQuestionSpec,
 } from './lib/googleApi';
 import {
   requestGoogleAccountToken,
@@ -51,6 +73,7 @@ import {
   summarizeResponsesLocally,
 } from './lib/localMl';
 import { sanitizeResponsesForAi } from './lib/piiSanitizer';
+import { openPrintableReport } from './lib/printReport';
 import { attachProvenanceWatermark } from './lib/provenance';
 import {
   exportConfigBackup,
@@ -64,10 +87,16 @@ import {
   saveCachedForms,
   saveConfig,
 } from './lib/storage';
-import { applyTheme, getInitialTheme, type ThemeMode } from './lib/theme';
+import {
+  applyTheme,
+  getInitialTheme,
+  getNextTheme,
+  type ThemeMode,
+} from './lib/theme';
 import { DevelopersPage } from './pages/DevelopersPage';
 import { FeaturesPage } from './pages/FeaturesPage';
 import { GuidePage } from './pages/GuidePage';
+import { LandingPage } from './pages/LandingPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import type { AiConfig, AiFormDigest } from './types/ai';
 import type {
@@ -84,6 +113,7 @@ function getInitialPage(): AppPage {
   if (typeof window === 'undefined') return 'dashboard';
   const hash = window.location.hash.replace('#', '');
   if (
+    hash === 'home' ||
     hash === 'features' ||
     hash === 'guide' ||
     hash === 'developers' ||
@@ -96,6 +126,7 @@ function getInitialPage(): AppPage {
 
 export function App() {
   const [activePage, setActivePage] = useState<AppPage>(() => getInitialPage());
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
   const [config, setConfig] = useState<AppConfig>(() => loadConfig());
   const [aiConfig, setAiConfig] = useState<AiConfig>(() => loadAiConfig());
@@ -115,12 +146,26 @@ export function App() {
   const [isTagManagerOpen, setIsTagManagerOpen] = useState(false);
   const [isHodModalOpen, setIsHodModalOpen] = useState(false);
   const [isAppsScriptOpen, setIsAppsScriptOpen] = useState(false);
+  const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
+  const [isCreatingTemplate, setIsCreatingTemplate] = useState(false);
   const [isAiSetupOpen, setIsAiSetupOpen] = useState(false);
   const [aiInsightsForm, setAiInsightsForm] = useState<FormRecord | null>(null);
   const [aiDigest, setAiDigest] = useState<AiFormDigest | null>(null);
   const [aiInsightsLoading, setAiInsightsLoading] = useState(false);
   const [aiInsightsError, setAiInsightsError] = useState<string | null>(null);
   const [isAutoTagging, setIsAutoTagging] = useState(false);
+  const [selectedFormIds, setSelectedFormIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  const [autoRefreshSec, setAutoRefreshSec] = useState<0 | 30 | 60>(0);
+  const [showAnalytics, setShowAnalytics] = useState(true);
+  const [qrForm, setQrForm] = useState<FormRecord | null>(null);
+  const [drawerForm, setDrawerForm] = useState<FormRecord | null>(null);
+  const [drawerHeaders, setDrawerHeaders] = useState<string[]>([]);
+  const [drawerRows, setDrawerRows] = useState<FullFormResponseRow[]>([]);
+  const [drawerLoading, setDrawerLoading] = useState(false);
+  const [drawerError, setDrawerError] = useState<string | null>(null);
   const [isSyncingHodSheet, setIsSyncingHodSheet] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [togglingFormId, setTogglingFormId] = useState<string | null>(null);
@@ -146,6 +191,8 @@ export function App() {
 
   useEffect(() => {
     attachProvenanceWatermark();
+    const timer = setTimeout(() => setIsInitialLoading(false), 620);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -265,6 +312,23 @@ export function App() {
       });
     }
   };
+
+  useEffect(() => {
+    if (autoRefreshSec === 0 || !isOnline) return;
+    const timer = setInterval(() => {
+      const active = accounts.filter(
+        (a) => a.status === 'active' && a.expiresAt > Date.now()
+      );
+      if (active.length > 0 && !syncProgress.isSyncing) {
+        void (async () => {
+          for (const acc of active) {
+            await syncSingleAccount(acc);
+          }
+        })();
+      }
+    }, autoRefreshSec * 1000);
+    return () => clearInterval(timer);
+  });
 
   const handleConnectAccount = async (loginHint?: string) => {
     if (!config.googleClientId) {
@@ -486,8 +550,9 @@ export function App() {
     }
   };
 
-  const handleExportMergedCsv = async () => {
-    const activeForms = filteredForms.filter((f) => {
+  const handleExportMergedCsv = async (targetForms?: FormRecord[]) => {
+    const candidates = targetForms ?? filteredForms;
+    const activeForms = candidates.filter((f) => {
       const acc = accounts.find((a) => a.email === f.accountEmail);
       return Boolean(acc && acc.status === 'active' && acc.accessToken);
     });
@@ -758,6 +823,161 @@ export function App() {
     }
   };
 
+  const handleToggleSelect = (formId: string) => {
+    setSelectedFormIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(formId)) {
+        next.delete(formId);
+      } else {
+        next.add(formId);
+      }
+      return next;
+    });
+  };
+
+  const handleToggleSelectAll = () => {
+    const allSelected =
+      filteredForms.length > 0 &&
+      filteredForms.every((f) => selectedFormIds.has(f.id));
+    if (allSelected) {
+      setSelectedFormIds(new Set());
+    } else {
+      setSelectedFormIds(new Set(filteredForms.map((f) => f.id)));
+    }
+  };
+
+  const handleBulkToggleAccepting = async (accepting: boolean) => {
+    const targets = filteredForms.filter(
+      (f) => selectedFormIds.has(f.id) && f.supportsPublishSettings
+    );
+    if (targets.length === 0) {
+      setBannerError(
+        'None of the selected forms support API status toggling (or none selected).'
+      );
+      return;
+    }
+
+    setIsBulkProcessing(true);
+    setBannerError(null);
+    try {
+      for (const form of targets) {
+        const acc = accounts.find((a) => a.email === form.accountEmail);
+        if (!acc || acc.status !== 'active' || !acc.accessToken) continue;
+        await setFormAcceptingResponses(acc.accessToken, form.id, accepting);
+      }
+
+      const updatedIds = new Set(targets.map((t) => t.id));
+      setForms((prev) => {
+        const next = prev.map((f) =>
+          updatedIds.has(f.id)
+            ? {
+                ...f,
+                acceptingStatus: (accepting
+                  ? 'accepting'
+                  : 'closed') as FormAcceptingStatus,
+              }
+            : f
+        );
+        saveCachedForms(next);
+        return next;
+      });
+    } catch (err) {
+      setBannerError(
+        err instanceof Error ? err.message : 'Bulk status update failed.'
+      );
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkApplyTag = (tagId: string) => {
+    if (!tagId) return;
+    updateConfig((prev) => {
+      const nextFormTags = { ...prev.formTags };
+      for (const id of selectedFormIds) {
+        const current = nextFormTags[id] ?? [];
+        if (!current.includes(tagId)) {
+          nextFormTags[id] = [...current, tagId];
+        }
+      }
+      return { ...prev, formTags: nextFormTags };
+    });
+  };
+
+  const handleViewResponses = async (form: FormRecord) => {
+    const account = accounts.find((a) => a.email === form.accountEmail);
+    if (!account || account.status !== 'active' || !account.accessToken) {
+      setBannerError(
+        `Session expired for ${form.accountEmail}. Reconnect to preview responses.`
+      );
+      return;
+    }
+
+    setDrawerForm(form);
+    setDrawerHeaders([]);
+    setDrawerRows([]);
+    setDrawerError(null);
+    setDrawerLoading(true);
+
+    try {
+      const { headers, rows } = await fetchFormFullResponses(
+        account.accessToken,
+        form
+      );
+      setDrawerHeaders(headers);
+      setDrawerRows(rows);
+    } catch (err) {
+      if (err instanceof TokenExpiredError) {
+        markAccountExpired(account.email);
+      }
+      setDrawerError(
+        err instanceof Error ? err.message : 'Failed to load responses.'
+      );
+    } finally {
+      setDrawerLoading(false);
+    }
+  };
+
+  const handleCreateFromPreset = async (
+    accountEmail: string,
+    title: string,
+    description: string,
+    questions: TemplateQuestionSpec[]
+  ) => {
+    const account = accounts.find((a) => a.email === accountEmail);
+    if (!account || account.status !== 'active' || !account.accessToken) {
+      setBannerError(
+        `Session expired for ${accountEmail}. Reconnect to create a form.`
+      );
+      return;
+    }
+
+    setIsCreatingTemplate(true);
+    setBannerError(null);
+    try {
+      const created = await createFormFromTemplate(
+        account,
+        title,
+        description,
+        questions
+      );
+      setForms((prev) => {
+        const next = [created, ...prev];
+        saveCachedForms(next);
+        return next;
+      });
+    } catch (err) {
+      if (err instanceof TokenExpiredError) {
+        markAccountExpired(account.email);
+      }
+      setBannerError(
+        err instanceof Error ? err.message : 'Failed to create form from template.'
+      );
+    } finally {
+      setIsCreatingTemplate(false);
+    }
+  };
+
   const q = searchQuery.trim().toLowerCase();
   const baseAccountForms = forms.filter((form) =>
     selectedAccount === 'all' ? true : form.accountEmail === selectedAccount
@@ -816,6 +1036,7 @@ export function App() {
 
   return (
     <div className="relative flex min-h-screen overflow-x-clip bg-[#FAF9F6] text-stone-900 transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
+      <PageLoader visible={isInitialLoading} />
       <Backdrop />
       <input
         ref={importInputRef}
@@ -825,98 +1046,143 @@ export function App() {
         className="hidden"
       />
 
-      <Sidebar
-        onSelectPage={navigateToPage}
-        theme={theme}
-        onToggleTheme={() =>
-          setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
-        }
-        accounts={accounts}
-        selectedAccount={selectedAccount}
-        onSelectAccount={setSelectedAccount}
-        onConnectNew={() => handleConnectAccount()}
-        onReconnect={(email) => handleConnectAccount(email)}
-        onRemoveAccount={handleRemoveAccount}
-        isConnecting={isConnecting}
-        statusFilter={statusFilter}
-        onSelectStatus={setStatusFilter}
-        statusCounts={statusCounts}
-        tags={config.tags}
-        tagFilter={tagFilter}
-        onSelectTag={setTagFilter}
-        onOpenTagManager={() => setIsTagManagerOpen(true)}
-        hasClientId={Boolean(config.googleClientId)}
-        aiConfig={aiConfig}
-        onOpenSetup={() => setIsSetupOpen(true)}
-        onOpenAiSetup={() => setIsAiSetupOpen(true)}
-        onOpenHodModal={() => setIsHodModalOpen(true)}
-        onOpenAppsScript={() => setIsAppsScriptOpen(true)}
-        onExportBackup={handleExportBackup}
-        onTriggerImport={() => importInputRef.current?.click()}
-        mobileOpen={mobileSidebarOpen}
-        onSetMobileOpen={setMobileSidebarOpen}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-      />
+      {activePage !== 'home' && (
+        <Sidebar
+          onSelectPage={navigateToPage}
+          theme={theme}
+          onToggleTheme={() => setTheme((prev) => getNextTheme(prev))}
+          accounts={accounts}
+          selectedAccount={selectedAccount}
+          onSelectAccount={setSelectedAccount}
+          onConnectNew={() => handleConnectAccount()}
+          onReconnect={(email) => handleConnectAccount(email)}
+          onRemoveAccount={handleRemoveAccount}
+          isConnecting={isConnecting}
+          statusFilter={statusFilter}
+          onSelectStatus={setStatusFilter}
+          statusCounts={statusCounts}
+          tags={config.tags}
+          tagFilter={tagFilter}
+          onSelectTag={setTagFilter}
+          onOpenTagManager={() => setIsTagManagerOpen(true)}
+          hasClientId={Boolean(config.googleClientId)}
+          aiConfig={aiConfig}
+          onOpenSetup={() => setIsSetupOpen(true)}
+          onOpenAiSetup={() => setIsAiSetupOpen(true)}
+          onOpenTemplates={() => setIsTemplatesOpen(true)}
+          onOpenHodModal={() => setIsHodModalOpen(true)}
+          onOpenAppsScript={() => setIsAppsScriptOpen(true)}
+          onExportBackup={handleExportBackup}
+          onTriggerImport={() => importInputRef.current?.click()}
+          mobileOpen={mobileSidebarOpen}
+          onSetMobileOpen={setMobileSidebarOpen}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        />
+      )}
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* Sleek Single-Row Top Navbar */}
-        <header className="sticky top-0 z-20 border-b border-stone-200/80 bg-[#FAF9F6]/85 px-4 py-2.5 backdrop-blur-md sm:px-6 dark:border-zinc-800/80 dark:bg-zinc-950/85">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-            {/* Animated Page Navigation Pills */}
-            <nav
-              aria-label="Primary pages"
-              className="inline-flex items-center gap-0.5 overflow-x-auto rounded-xl border border-stone-200/90 bg-stone-100/90 p-1 dark:border-zinc-800 dark:bg-zinc-900/90"
-            >
-              {(
-                [
-                  { id: 'dashboard', label: 'Dashboard' },
-                  { id: 'features', label: 'Features' },
-                  { id: 'guide', label: 'Guide' },
-                  { id: 'developers', label: 'Developer' },
-                  { id: 'privacy', label: 'Privacy' },
-                ] as const
-              ).map((tab) => {
-                const isActive = activePage === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => navigateToPage(tab.id)}
-                    className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-                      isActive
-                        ? 'text-stone-900 dark:text-white'
-                        : 'text-stone-600 hover:text-stone-900 dark:text-zinc-400 dark:hover:text-zinc-200'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="navbar-active-pill"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 420,
-                          damping: 32,
-                        }}
-                        className="absolute inset-0 rounded-lg bg-white shadow-xs dark:bg-zinc-800"
-                      />
-                    )}
-                    <span className="relative z-10">{tab.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+        <header className="sticky top-0 z-20 border-b border-stone-200/80 bg-[#FAF9F6]/85 px-3 py-2.5 backdrop-blur-md sm:px-6 dark:border-zinc-800/80 dark:bg-zinc-950/85">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3">
+            {/* Mobile/Tablet Sidebar Trigger (hidden on Home landing page) + Brand Logo on Home */}
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              {activePage === 'home' ? (
+                <div className="flex items-center gap-2 pr-1">
+                  <BrandLogo size="sm" />
+                  <span className="hidden text-sm font-bold tracking-tight text-stone-900 sm:inline dark:text-white">
+                    Dr. GForm
+                  </span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMobileSidebarOpen(true)}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 shadow-2xs transition hover:bg-stone-100 lg:hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                  aria-label="Open navigation menu"
+                >
+                  <Menu className="h-4 w-4" />
+                </button>
+              )}
+
+              <nav
+                aria-label="Primary pages"
+                className="no-scrollbar inline-flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-xl border border-stone-200/90 bg-stone-100/90 p-1 dark:border-zinc-800 dark:bg-zinc-900/90"
+              >
+                {(
+                  [
+                    { id: 'home', label: 'Home' },
+                    { id: 'dashboard', label: 'Dashboard' },
+                    { id: 'features', label: 'Features' },
+                    { id: 'guide', label: 'Guide' },
+                    { id: 'developers', label: 'Developer' },
+                    { id: 'privacy', label: 'Privacy' },
+                  ] as const
+                ).map((tab) => {
+                  const isActive = activePage === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => navigateToPage(tab.id)}
+                      className={`relative rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors sm:px-3 ${
+                        isActive
+                          ? 'text-stone-900 dark:text-white'
+                          : 'text-stone-600 hover:text-stone-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="navbar-active-pill"
+                          transition={{
+                            type: 'spring',
+                            stiffness: 420,
+                            damping: 32,
+                          }}
+                          className="absolute inset-0 rounded-lg bg-white shadow-xs dark:bg-zinc-800"
+                        />
+                      )}
+                      <span className="relative z-10">{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
 
             {/* Right Status & Primary Sync CTA */}
-            <div className="flex shrink-0 items-center gap-2.5">
-              <div className="hidden items-center gap-1.5 rounded-full border border-stone-200/90 bg-white/90 px-3 py-1 text-[11px] font-medium text-stone-600 sm:inline-flex dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-                <span
-                  className={`h-2 w-2 rounded-full ${
+            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+              {activePage === 'home' && (
+                <button
+                  type="button"
+                  onClick={() => setTheme((prev) => getNextTheme(prev))}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 transition hover:bg-stone-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+                  title={`Theme: ${
+                    theme === 'light'
+                      ? 'Light'
+                      : theme === 'dark'
+                      ? 'Dark'
+                      : 'Dim (Night)'
+                  } — click to switch`}
+                  aria-label="Cycle theme mode"
+                >
+                  {theme === 'light' ? (
+                    <Sun className="h-4 w-4 text-amber-500" />
+                  ) : theme === 'dark' ? (
+                    <Moon className="h-4 w-4 text-indigo-300" />
+                  ) : (
+                    <MoonStar className="h-4 w-4 text-emerald-400" />
+                  )}
+                </button>
+              )}
+              <div className="hidden items-center gap-1.5 rounded-full border border-stone-200/90 bg-white/90 px-3 py-1 text-[11px] font-medium text-stone-600 md:inline-flex dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                <LiveDot
+                  tone={
                     !isOnline
-                      ? 'bg-amber-500'
+                      ? 'amber'
                       : accounts.some((a) => a.status === 'active')
-                      ? 'bg-emerald-500'
-                      : 'bg-stone-300 dark:bg-zinc-600'
-                  }`}
+                      ? 'emerald'
+                      : 'amber'
+                  }
                 />
                 <span>
                   {!isOnline
@@ -931,21 +1197,30 @@ export function App() {
                 type="button"
                 onClick={handleSyncAll}
                 disabled={!isOnline || syncProgress.isSyncing}
-                className="btn-asym inline-flex shrink-0 items-center gap-1.5 bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-500 disabled:opacity-50"
+                className="btn-asym inline-flex shrink-0 items-center gap-1.5 bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-500 disabled:opacity-50 sm:px-4"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${
                     syncProgress.isSyncing ? 'animate-spin' : ''
                   }`}
                 />
-                {syncProgress.isSyncing ? 'Syncing...' : 'Sync All'}
+                <span className="hidden sm:inline">
+                  {syncProgress.isSyncing ? 'Syncing...' : 'Sync All'}
+                </span>
+                <span className="sm:hidden">Sync</span>
               </button>
             </div>
           </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6">
-          {activePage === 'features' ? (
+          {activePage === 'home' ? (
+            <LandingPage
+              onGoToDashboard={() => navigateToPage('dashboard')}
+              onGoToGuide={() => navigateToPage('guide')}
+              onOpenTemplates={() => setIsTemplatesOpen(true)}
+            />
+          ) : activePage === 'features' ? (
             <FeaturesPage
               onGoToDashboard={() => navigateToPage('dashboard')}
               onOpenSetup={() => setIsSetupOpen(true)}
@@ -1027,7 +1302,7 @@ export function App() {
                 </span>
               </div>
               <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-stone-900 dark:text-white">
-                {stats.totalForms}
+                <AnimatedNumber value={stats.totalForms} />
               </p>
             </div>
 
@@ -1039,7 +1314,7 @@ export function App() {
                 </span>
               </div>
               <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-stone-900 dark:text-white">
-                {stats.totalResponses.toLocaleString()}
+                <AnimatedNumber value={stats.totalResponses} />
               </p>
             </div>
 
@@ -1052,10 +1327,10 @@ export function App() {
               </div>
               <div className="mt-2 flex items-baseline gap-2">
                 <p className="font-mono text-2xl font-bold tracking-tight text-stone-900 dark:text-white">
-                  {stats.acceptingCount}
+                  <AnimatedNumber value={stats.acceptingCount} />
                 </p>
                 <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-400">
-                  {acceptingPct}%
+                  <AnimatedNumber value={acceptingPct} suffix="%" />
                 </span>
               </div>
             </div>
@@ -1068,14 +1343,14 @@ export function App() {
                 </span>
               </div>
               <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-stone-900 dark:text-white">
-                {stats.linkedAccounts}
+                <AnimatedNumber value={stats.linkedAccounts} />
               </p>
             </div>
           </section>
 
           {/* Dashboard Workspace Filter & Action Bar */}
-          <section className="card-chai flex flex-wrap items-center gap-2.5 rounded-2xl p-3">
-            <div className="relative min-w-[200px] flex-1">
+          <section className="card-chai flex flex-col gap-2.5 rounded-2xl p-3 md:flex-row md:flex-wrap md:items-center">
+            <div className="relative w-full md:min-w-[220px] md:flex-1">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400 dark:text-zinc-500" />
               <input
                 ref={searchInputRef}
@@ -1090,68 +1365,211 @@ export function App() {
               </kbd>
             </div>
 
-            <select
-              value={sortBy}
-              onChange={(e) =>
-                setSortBy(e.target.value as 'modified' | 'responses' | 'title')
-              }
-              className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 focus:border-emerald-600 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
-            >
-              <option value="modified">Sort: Last Updated</option>
-              <option value="responses">Sort: Most Responses</option>
-              <option value="title">Sort: Title A–Z</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(e.target.value as 'modified' | 'responses' | 'title')
+                }
+                className="flex-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 focus:border-emerald-600 focus:outline-none sm:flex-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
+              >
+                <option value="modified">Sort: Last Updated</option>
+                <option value="responses">Sort: Most Responses</option>
+                <option value="title">Sort: Title A–Z</option>
+              </select>
 
-            <div className="inline-flex rounded-xl border border-stone-200 bg-stone-100 p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
+              <div className="inline-flex rounded-xl border border-stone-200 bg-stone-100 p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                    viewMode === 'grid'
+                      ? 'bg-white text-stone-900 shadow-2xs dark:bg-zinc-800 dark:text-white'
+                      : 'text-stone-500 hover:text-stone-800 dark:text-zinc-400'
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" /> Grid
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                    viewMode === 'table'
+                      ? 'bg-white text-stone-900 shadow-2xs dark:bg-zinc-800 dark:text-white'
+                      : 'text-stone-500 hover:text-stone-800 dark:text-zinc-400'
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" /> Table
+                </button>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setViewMode('grid')}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
-                  viewMode === 'grid'
-                    ? 'bg-white text-stone-900 shadow-2xs dark:bg-zinc-800 dark:text-white'
-                    : 'text-stone-500 hover:text-stone-800 dark:text-zinc-400'
-                }`}
+                onClick={handleAiAutoTag}
+                disabled={isAutoTagging || filteredForms.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-45 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
               >
-                <LayoutGrid className="h-3.5 w-3.5" /> Grid
+                <Sparkles
+                  className={`h-3.5 w-3.5 ${isAutoTagging ? 'animate-spin' : ''}`}
+                />
+                {isAutoTagging ? 'Tagging...' : 'Auto-Tag'}
               </button>
+
               <button
                 type="button"
-                onClick={() => setViewMode('table')}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
-                  viewMode === 'table'
-                    ? 'bg-white text-stone-900 shadow-2xs dark:bg-zinc-800 dark:text-white'
-                    : 'text-stone-500 hover:text-stone-800 dark:text-zinc-400'
+                onClick={() => handleExportMergedCsv()}
+                disabled={isBulkExporting || filteredForms.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-100 disabled:opacity-45 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-300"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                {isBulkExporting ? 'Merging...' : 'Merged CSV'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAnalytics((prev) => !prev)}
+                title="Toggle visual analytics charts"
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  showAnalytics
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200'
                 }`}
               >
-                <List className="h-3.5 w-3.5" /> Table
+                <BarChart3 className="h-3.5 w-3.5" />
+                Analytics
               </button>
+
+              <button
+                type="button"
+                onClick={() => setIsTemplatesOpen(true)}
+                title="Create from Google Form Templates"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300"
+              >
+                <LayoutTemplate className="h-3.5 w-3.5" />
+                Templates
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  openPrintableReport(filteredForms, config.formTags, config.tags)
+                }
+                disabled={filteredForms.length === 0}
+                title="Print or Save Executive PDF Report"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 disabled:opacity-45 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                PDF
+              </button>
+
+              <div className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-800 dark:bg-zinc-900">
+                <Timer
+                  className={`h-3.5 w-3.5 ${
+                    autoRefreshSec > 0
+                      ? 'animate-pulse text-emerald-600 dark:text-emerald-400'
+                      : 'text-stone-400'
+                  }`}
+                />
+                <select
+                  value={autoRefreshSec}
+                  onChange={(e) =>
+                    setAutoRefreshSec(Number(e.target.value) as 0 | 30 | 60)
+                  }
+                  title="Live Auto-Refresh Interval"
+                  className="bg-transparent text-xs font-medium text-stone-700 focus:outline-none dark:text-zinc-200"
+                >
+                  <option value={0}>Auto: Off</option>
+                  <option value={30}>Auto: 30s</option>
+                  <option value={60}>Auto: 60s</option>
+                </select>
+              </div>
             </div>
-
-            <button
-              type="button"
-              onClick={handleAiAutoTag}
-              disabled={isAutoTagging || filteredForms.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-45 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
-            >
-              <Sparkles
-                className={`h-3.5 w-3.5 ${isAutoTagging ? 'animate-spin' : ''}`}
-              />
-              {isAutoTagging ? 'Tagging...' : 'Auto-Tag'}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportMergedCsv}
-              disabled={isBulkExporting || filteredForms.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-100 disabled:opacity-45 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-300"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              {isBulkExporting ? 'Merging...' : 'Merged CSV'}
-            </button>
           </section>
 
-          {/* Main Forms View or Interactive 3-Step Onboarding */}
-          {filteredForms.length > 0 ? (
+          {/* Multi-Select Bulk Actions Bar */}
+          {selectedFormIds.size > 0 && (
+            <section className="animate-fade-up flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-300 bg-emerald-50/90 px-4 py-2.5 text-xs dark:border-emerald-500/40 dark:bg-emerald-500/15">
+              <div className="flex items-center gap-2.5 font-semibold text-emerald-950 dark:text-emerald-200">
+                <span>{selectedFormIds.size} selected</span>
+                <button
+                  type="button"
+                  onClick={handleToggleSelectAll}
+                  className="underline hover:no-underline"
+                >
+                  Toggle All ({filteredForms.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedFormIds(new Set())}
+                  className="inline-flex items-center gap-0.5 text-stone-600 hover:text-stone-900 dark:text-zinc-400 dark:hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" /> Clear
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleBulkToggleAccepting(false)}
+                  disabled={isBulkProcessing}
+                  className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                >
+                  <Lock className="h-3.5 w-3.5" /> Close Selected
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleBulkToggleAccepting(true)}
+                  disabled={isBulkProcessing}
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  <LockOpen className="h-3.5 w-3.5" /> Reopen Selected
+                </button>
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    handleBulkApplyTag(e.target.value);
+                    e.target.value = '';
+                  }}
+                  className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 font-medium text-stone-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                >
+                  <option value="" disabled>
+                    + Apply Tag...
+                  </option>
+                  {config.tags.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleExportMergedCsv(
+                      filteredForms.filter((f) => selectedFormIds.has(f.id))
+                    )
+                  }
+                  disabled={isBulkExporting}
+                  className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-white px-2.5 py-1.5 font-semibold text-teal-800 hover:bg-teal-50 dark:border-teal-500/30 dark:bg-zinc-900 dark:text-teal-300"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" /> Export Selected
+                </button>
+              </div>
+            </section>
+          )}
+
+          {/* Analytics Charts Panel */}
+          {showAnalytics && (
+            <AnalyticsPanel
+              forms={filteredForms}
+              tags={config.tags}
+              formTags={config.formTags}
+            />
+          )}
+
+          {/* Main Forms View, Skeleton Loader, or Interactive 3-Step Onboarding */}
+          {syncProgress.isSyncing && filteredForms.length === 0 ? (
+            <FormCardSkeletonGrid count={6} />
+          ) : filteredForms.length > 0 ? (
             viewMode === 'grid' ? (
               <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {filteredForms.map((form) => {
@@ -1169,14 +1587,18 @@ export function App() {
                       allTags={config.tags}
                       assignedTagIds={config.formTags[form.id] ?? []}
                       isAccountActive={isAccountActive}
+                      isSelected={selectedFormIds.has(form.id)}
                       isTogglingStatus={togglingFormId === form.id}
                       isExportingCsv={exportingFormId === form.id}
                       isRefreshingForm={refreshingFormId === form.id}
+                      onToggleSelect={handleToggleSelect}
                       onToggleFormTag={handleToggleFormTag}
                       onToggleAccepting={handleToggleAccepting}
                       onExportCsv={handleExportSingleCsv}
                       onRefreshForm={handleRefreshSingleForm}
                       onAnalyzeAi={handleAnalyzeAi}
+                      onOpenQr={setQrForm}
+                      onViewResponses={handleViewResponses}
                     />
                   );
                 })}
@@ -1187,13 +1609,18 @@ export function App() {
                 accounts={accounts}
                 allTags={config.tags}
                 formTags={config.formTags}
+                selectedFormIds={selectedFormIds}
                 togglingFormId={togglingFormId}
                 exportingFormId={exportingFormId}
                 refreshingFormId={refreshingFormId}
+                onToggleSelect={handleToggleSelect}
+                onToggleSelectAll={handleToggleSelectAll}
                 onToggleAccepting={handleToggleAccepting}
                 onExportCsv={handleExportSingleCsv}
                 onRefreshForm={handleRefreshSingleForm}
                 onAnalyzeAi={handleAnalyzeAi}
+                onOpenQr={setQrForm}
+                onViewResponses={handleViewResponses}
               />
             )
           ) : accounts.length === 0 ? (
@@ -1297,6 +1724,41 @@ export function App() {
           setAiDigest(null);
           setAiInsightsError(null);
         }}
+      />
+
+      <QrCodeModal form={qrForm} onClose={() => setQrForm(null)} />
+
+      <ResponseDrawer
+        form={drawerForm}
+        headers={drawerHeaders}
+        rows={drawerRows}
+        isLoading={drawerLoading}
+        error={drawerError}
+        onExportCsv={handleExportSingleCsv}
+        onClose={() => setDrawerForm(null)}
+      />
+
+      <TemplateGalleryModal
+        isOpen={isTemplatesOpen}
+        accounts={accounts}
+        customTemplates={config.customTemplates ?? []}
+        isCreating={isCreatingTemplate}
+        onCreateFromPreset={handleCreateFromPreset}
+        onAddCustomTemplate={(tpl) =>
+          updateConfig((prev) => ({
+            ...prev,
+            customTemplates: [tpl, ...(prev.customTemplates ?? [])],
+          }))
+        }
+        onDeleteCustomTemplate={(id) =>
+          updateConfig((prev) => ({
+            ...prev,
+            customTemplates: (prev.customTemplates ?? []).filter(
+              (t) => t.id !== id
+            ),
+          }))
+        }
+        onClose={() => setIsTemplatesOpen(false)}
       />
     </div>
   );

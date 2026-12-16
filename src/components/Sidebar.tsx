@@ -5,9 +5,10 @@ import {
   Download,
   FileText,
   KeyRound,
+  LayoutTemplate,
   Lock,
-  Menu,
   Moon,
+  MoonStar,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
@@ -53,6 +54,7 @@ interface SidebarProps {
   aiConfig: AiConfig;
   onOpenSetup: () => void;
   onOpenAiSetup: () => void;
+  onOpenTemplates: () => void;
   onOpenHodModal: () => void;
   onOpenAppsScript: () => void;
   onExportBackup: () => void;
@@ -62,6 +64,18 @@ interface SidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
 }
+
+const TAG_PILL_COLORS: Record<string, string> = {
+  rose: 'border-rose-200 bg-rose-50/80 text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300',
+  emerald:
+    'border-emerald-200 bg-emerald-50/80 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300',
+  amber:
+    'border-amber-200 bg-amber-50/80 text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
+  sky: 'border-sky-200 bg-sky-50/80 text-sky-700 hover:bg-sky-100 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300',
+  violet:
+    'border-violet-200 bg-violet-50/80 text-violet-700 hover:bg-violet-100 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300',
+  teal: 'border-teal-200 bg-teal-50/80 text-teal-700 hover:bg-teal-100 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-300',
+};
 
 export function Sidebar({
   onSelectPage,
@@ -85,6 +99,7 @@ export function Sidebar({
   aiConfig,
   onOpenSetup,
   onOpenAiSetup,
+  onOpenTemplates,
   onOpenHodModal,
   onOpenAppsScript,
   onExportBackup,
@@ -94,9 +109,21 @@ export function Sidebar({
   collapsed,
   onToggleCollapse,
 }: SidebarProps) {
+  const handleEmptySidebarClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, input, select')) return;
+    onToggleCollapse();
+  };
+
   const navContent = (isCollapsed: boolean) => (
     <div
-      className={`flex h-full flex-col justify-between overflow-x-hidden bg-stone-50/90 py-4 dark:bg-zinc-950 ${
+      onClick={handleEmptySidebarClick}
+      title={
+        isCollapsed
+          ? 'Click empty space to expand sidebar'
+          : 'Click empty space to collapse sidebar'
+      }
+      className={`flex h-full cursor-pointer flex-col justify-between overflow-x-hidden bg-white/85 py-4 backdrop-blur-md dark:bg-zinc-950/90 ${
         isCollapsed ? 'items-center px-2' : 'px-3.5'
       }`}
     >
@@ -131,13 +158,21 @@ export function Sidebar({
                 type="button"
                 onClick={onToggleTheme}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition hover:bg-stone-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
-                aria-label="Toggle theme"
+                title={`Theme: ${
+                  theme === 'light'
+                    ? 'Light'
+                    : theme === 'dark'
+                    ? 'Dark'
+                    : 'Dim (Night)'
+                } — click to switch`}
+                aria-label="Cycle theme mode (Light, Dark, Dim)"
               >
-                {theme === 'dark' ? (
-                  <Sun className="h-3.5 w-3.5 text-amber-400" />
+                {theme === 'light' ? (
+                  <Sun className="h-3.5 w-3.5 text-amber-500" />
+                ) : theme === 'dark' ? (
+                  <Moon className="h-3.5 w-3.5 text-indigo-300" />
                 ) : (
-                  <Moon className="h-3.5 w-3.5" />
+                  <MoonStar className="h-3.5 w-3.5 text-emerald-400" />
                 )}
               </button>
             )}
@@ -371,13 +406,14 @@ export function Sidebar({
                   key={t.id}
                   type="button"
                   onClick={() => onSelectTag(tagFilter === t.id ? 'all' : t.id)}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
                     tagFilter === t.id
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-stone-200/70 text-stone-700 hover:bg-stone-200 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                      ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
+                      : TAG_PILL_COLORS[t.color] ??
+                        'border-stone-200 bg-stone-100 text-stone-700 hover:bg-stone-200 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
                   }`}
                 >
-                  <Tag className="h-2.5 w-2.5 opacity-70" />
+                  <Tag className="h-2.5 w-2.5 opacity-80" />
                   {t.label}
                 </button>
               ))}
@@ -422,6 +458,20 @@ export function Sidebar({
                 }`}
               />
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenTemplates}
+            title={isCollapsed ? 'Form Templates' : undefined}
+            className={`flex items-center gap-2 text-xs font-medium text-stone-700 transition hover:bg-stone-200/60 dark:text-zinc-300 dark:hover:bg-zinc-900 ${
+              isCollapsed
+                ? 'h-9 w-9 justify-center rounded-xl'
+                : 'w-full rounded-lg px-2.5 py-1.5'
+            }`}
+          >
+            <LayoutTemplate className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+            {!isCollapsed && 'Form Templates'}
           </button>
 
           <button
@@ -503,26 +553,39 @@ export function Sidebar({
             type="button"
             onClick={onToggleTheme}
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 transition hover:bg-stone-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
-            aria-label="Toggle theme"
+            title={`Theme: ${
+              theme === 'light'
+                ? 'Light'
+                : theme === 'dark'
+                ? 'Dark'
+                : 'Dim (Night)'
+            } — click to switch`}
+            aria-label="Cycle theme mode (Light, Dark, Dim)"
           >
-            {theme === 'dark' ? (
-              <Sun className="h-4 w-4 text-amber-400" />
+            {theme === 'light' ? (
+              <Sun className="h-4 w-4 text-amber-500" />
+            ) : theme === 'dark' ? (
+              <Moon className="h-4 w-4 text-indigo-300" />
             ) : (
-              <Moon className="h-4 w-4" />
+              <MoonStar className="h-4 w-4 text-emerald-400" />
             )}
           </button>
-          <div title="100% Browser-Only — Zero Server" className="py-0.5">
-            <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          <div
+            title="100% Browser-Only — Zero Server"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-100 to-teal-50 text-emerald-700 dark:border-emerald-500/30 dark:from-emerald-500/20 dark:to-teal-500/10 dark:text-emerald-300"
+          >
+            <ShieldCheck className="h-4 w-4" />
           </div>
         </div>
       ) : (
-        <div className="mt-4 rounded-xl border border-stone-200/80 bg-white p-2.5 text-[11px] text-stone-500 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-400">
-          <div className="flex items-center gap-1.5 font-semibold text-stone-800 dark:text-zinc-200">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+        <div className="mt-4 rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50 via-teal-50/70 to-white p-3 text-[11px] shadow-2xs dark:border-emerald-500/30 dark:from-emerald-500/15 dark:via-teal-500/10 dark:to-zinc-900">
+          <div className="flex items-center gap-2 font-bold text-emerald-900 dark:text-emerald-200">
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-2xs">
+              <ShieldCheck className="h-3.5 w-3.5" />
+            </span>
             100% Browser-Only
           </div>
-          <p className="mt-0.5 text-[10px] leading-snug">
+          <p className="mt-1.5 text-[10px] leading-snug text-emerald-800/80 dark:text-emerald-300/80">
             Zero backend. Tokens stay in your browser session.
           </p>
         </div>
@@ -532,33 +595,23 @@ export function Sidebar({
 
   return (
     <>
-      {/* Mobile Sidebar Trigger */}
-      <button
-        type="button"
-        onClick={() => onSetMobileOpen(true)}
-        className="fixed bottom-4 right-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg lg:hidden"
-        aria-label="Open menu"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
-
       {/* Desktop Collapsible Rail */}
       <aside
-        className={`hidden shrink-0 border-r border-stone-200/80 transition-all duration-200 lg:block dark:border-zinc-800/80 ${
+        className={`hidden shrink-0 border-r border-stone-300/90 shadow-xs transition-all duration-200 lg:block dark:border-zinc-700/80 ${
           collapsed ? 'w-[68px]' : 'w-64'
         }`}
       >
         <div className="sticky top-0 h-screen">{navContent(collapsed)}</div>
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile & Tablet Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-xs"
             onClick={() => onSetMobileOpen(false)}
           />
-          <aside className="relative z-10 h-full w-72 border-r border-stone-200 dark:border-zinc-800">
+          <aside className="relative z-10 h-full w-72 max-w-[85vw] border-r border-stone-300/90 shadow-xl dark:border-zinc-700/80">
             {navContent(false)}
           </aside>
         </div>

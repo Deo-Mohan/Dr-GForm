@@ -2,10 +2,22 @@ import { encodeZeroWidthWatermark } from './provenance';
 import type { AiConfig } from '../types/ai';
 import type {
   AppConfig,
+  CustomTemplateLink,
   FormRecord,
   LinkedAccount,
   TagDefinition,
 } from '../types/gform';
+
+const DEFAULT_CUSTOM_TEMPLATES: CustomTemplateLink[] = [
+  {
+    id: 'tpl-author-featured',
+    title: 'Volleyball Tournament Registration (Event Template)',
+    description:
+      '7-section event registration template created by Krishna Mohan Kumar. Click to make an editable copy in your Google Drive.',
+    url: 'https://docs.google.com/forms/d/1T-SKGI0sylEhYAhjwXDCY2gDQH1Yy_kDj9SmRiwqBAA/copy',
+    category: 'Featured',
+  },
+];
 
 const CONFIG_KEY = 'dr_gform_config_v1';
 const FORMS_CACHE_KEY = 'dr_gform_forms_cache_v1';
@@ -33,6 +45,7 @@ export function loadConfig(): AppConfig {
         googleClientId: getDefaultClientId(),
         formTags: {},
         tags: DEFAULT_TAGS,
+        customTemplates: DEFAULT_CUSTOM_TEMPLATES,
       };
     }
     const parsed = JSON.parse(raw) as Partial<AppConfig>;
@@ -41,12 +54,17 @@ export function loadConfig(): AppConfig {
       formTags: parsed.formTags ?? {},
       tags: parsed.tags && parsed.tags.length > 0 ? parsed.tags : DEFAULT_TAGS,
       hodSummarySheetId: parsed.hodSummarySheetId,
+      customTemplates:
+        parsed.customTemplates && parsed.customTemplates.length > 0
+          ? parsed.customTemplates
+          : DEFAULT_CUSTOM_TEMPLATES,
     };
   } catch {
     return {
       googleClientId: getDefaultClientId(),
       formTags: {},
       tags: DEFAULT_TAGS,
+      customTemplates: DEFAULT_CUSTOM_TEMPLATES,
     };
   }
 }

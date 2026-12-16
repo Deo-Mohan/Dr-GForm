@@ -117,6 +117,15 @@ export function Footer({
                 <li>
                   <button
                     type="button"
+                    onClick={() => onSelectPage('home')}
+                    className="inline-flex items-center transition hover:translate-x-1 hover:text-stone-900 dark:hover:text-white"
+                  >
+                    Home
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
                     onClick={() => onSelectPage('dashboard')}
                     className="inline-flex items-center transition hover:translate-x-1 hover:text-stone-900 dark:hover:text-white"
                   >

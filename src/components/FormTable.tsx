@@ -5,8 +5,10 @@ import {
   Lock,
   LockOpen,
   Pencil,
+  QrCode,
   RefreshCw,
   Sparkles,
+  Table2,
 } from 'lucide-react';
 import type { FormRecord, LinkedAccount, TagDefinition } from '../types/gform';
 
@@ -15,13 +17,18 @@ interface FormTableProps {
   accounts: LinkedAccount[];
   allTags: TagDefinition[];
   formTags: Record<string, string[]>;
+  selectedFormIds: Set<string>;
   togglingFormId: string | null;
   exportingFormId: string | null;
   refreshingFormId: string | null;
+  onToggleSelect: (formId: string) => void;
+  onToggleSelectAll: () => void;
   onToggleAccepting: (form: FormRecord) => void;
   onExportCsv: (form: FormRecord) => void;
   onRefreshForm: (form: FormRecord) => void;
   onAnalyzeAi: (form: FormRecord) => void;
+  onOpenQr: (form: FormRecord) => void;
+  onViewResponses: (form: FormRecord) => void;
 }
 
 export function FormTable({
@@ -29,15 +36,22 @@ export function FormTable({
   accounts,
   allTags,
   formTags,
+  selectedFormIds,
   togglingFormId,
   exportingFormId,
   refreshingFormId,
+  onToggleSelect,
+  onToggleSelectAll,
   onToggleAccepting,
   onExportCsv,
   onRefreshForm,
   onAnalyzeAi,
+  onOpenQr,
+  onViewResponses,
 }: FormTableProps) {
   const tagMap = new Map(allTags.map((t) => [t.id, t.label]));
+  const allSelected =
+    forms.length > 0 && forms.every((f) => selectedFormIds.has(f.id));
 
   return (
     <div className="animate-fade-up overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
@@ -45,6 +59,15 @@ export function FormTable({
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-stone-200 bg-stone-50/80 text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-400">
+              <th className="w-10 px-4 py-3">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={onToggleSelectAll}
+                  aria-label="Select all visible forms"
+                  className="h-4 w-4 cursor-pointer rounded border-stone-300 accent-emerald-600"
+                />
+              </th>
               <th className="px-4 py-3">Form &amp; Owner</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Responses</th>
@@ -66,8 +89,21 @@ export function FormTable({
               return (
                 <tr
                   key={form.id}
-                  className="transition hover:bg-stone-50/70 dark:hover:bg-zinc-800/40"
+                  className={`transition hover:bg-stone-50/70 dark:hover:bg-zinc-800/40 ${
+                    selectedFormIds.has(form.id)
+                      ? 'bg-emerald-50/60 dark:bg-emerald-500/10'
+                      : ''
+                  }`}
                 >
+                  <td className="px-4 py-3">
+                    <input
+                      type="checkbox"
+                      checked={selectedFormIds.has(form.id)}
+                      onChange={() => onToggleSelect(form.id)}
+                      aria-label={`Select ${form.title}`}
+                      className="h-4 w-4 cursor-pointer rounded border-stone-300 accent-emerald-600"
+                    />
+                  </td>
                   <td className="max-w-[260px] px-4 py-3">
                     <div
                       className="truncate font-semibold text-stone-900 dark:text-white"
@@ -122,6 +158,23 @@ export function FormTable({
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onViewResponses(form)}
+                        disabled={!isAccountActive}
+                        title="Preview responses"
+                        className="rounded-lg border border-stone-200 p-1.5 text-teal-600 hover:bg-stone-100 disabled:opacity-40 dark:border-zinc-700 dark:text-teal-400 dark:hover:bg-zinc-800"
+                      >
+                        <Table2 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenQr(form)}
+                        title="Form QR Code"
+                        className="rounded-lg border border-stone-200 p-1.5 text-stone-600 hover:bg-stone-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                      >
+                        <QrCode className="h-3.5 w-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => onAnalyzeAi(form)}

@@ -29,6 +29,18 @@
   code, pre, .font-mono {
     font-family: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
   }
+
+  button:not(:disabled) {
+    transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.97);
+  }
 }
 
 /* Signature warm hairline card with glass blur and distinct boundary */
@@ -106,6 +118,45 @@
   animation: floatSlow 5s ease-in-out infinite;
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(214, 211, 209, 0.45) 25%,
+    rgba(245, 245, 244, 0.9) 50%,
+    rgba(214, 211, 209, 0.45) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSweep 1.6s ease-in-out infinite;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(39, 39, 42, 0.6) 25%,
+    rgba(63, 63, 70, 0.85) 50%,
+    rgba(39, 39, 42, 0.6) 75%
+  );
+  background-size: 200% 100%;
+}
+
 /* Page ambient background SVG with reliable theme invert and mask */
 .dr-backdrop {
   pointer-events: none;
@@ -117,14 +168,24 @@
   max-width: none;
   transform: translateX(-50%);
   user-select: none;
-  opacity: 0.72;
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
-  filter: invert(1) hue-rotate(180deg);
+  opacity: 0.95;
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  filter: invert(1) hue-rotate(180deg) contrast(1.28);
   transition: filter 300ms ease, opacity 300ms ease;
 }
 
 .dark .dr-backdrop {
   opacity: 0.9;
   filter: none;
+}
+
+/* Dim Night Mode: neutralizes harsh whites, greens, reds, and blues for low-strain night use */
+html.dim {
+  background-color: #16181c;
+  filter: saturate(0.45) contrast(0.91) brightness(0.92);
+}
+
+.dim .dr-backdrop {
+  opacity: 0.35;
 }

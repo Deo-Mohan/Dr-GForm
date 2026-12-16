@@ -9,10 +9,13 @@ import {
   LockOpen,
   Pencil,
   Plus,
+  QrCode,
   RefreshCw,
   Sparkles,
+  Table2,
   Users,
 } from 'lucide-react';
+import { AnimatedNumber } from './AnimatedNumber';
 import type { FormRecord, TagDefinition } from '../types/gform';
 
 interface FormCardProps {
@@ -20,15 +23,19 @@ interface FormCardProps {
   maxResponses: number;
   allTags: TagDefinition[];
   assignedTagIds: string[];
+  isSelected: boolean;
   isAccountActive: boolean;
   isTogglingStatus: boolean;
   isExportingCsv: boolean;
   isRefreshingForm: boolean;
+  onToggleSelect: (formId: string) => void;
   onToggleFormTag: (formId: string, tagId: string) => void;
   onToggleAccepting: (form: FormRecord) => void;
   onExportCsv: (form: FormRecord) => void;
   onRefreshForm: (form: FormRecord) => void;
   onAnalyzeAi: (form: FormRecord) => void;
+  onOpenQr: (form: FormRecord) => void;
+  onViewResponses: (form: FormRecord) => void;
 }
 
 const TAG_COLOR_CLASSES: Record<string, string> = {
@@ -50,15 +57,19 @@ export function FormCard({
   maxResponses,
   allTags,
   assignedTagIds,
+  isSelected,
   isAccountActive,
   isTogglingStatus,
   isExportingCsv,
   isRefreshingForm,
+  onToggleSelect,
   onToggleFormTag,
   onToggleAccepting,
   onExportCsv,
   onRefreshForm,
   onAnalyzeAi,
+  onOpenQr,
+  onViewResponses,
 }: FormCardProps) {
   const [copied, setCopied] = useState(false);
   const [showTagMenu, setShowTagMenu] = useState(false);
@@ -135,19 +146,32 @@ export function FormCard({
       : 0;
 
   return (
-    <div className="card-chai animate-fade-up group flex flex-col justify-between rounded-2xl p-5 hover:-translate-y-0.5">
+    <div
+      className={`card-chai animate-fade-up group flex flex-col justify-between rounded-2xl p-5 hover:-translate-y-0.5 ${
+        isSelected ? '!border-emerald-500 ring-2 ring-emerald-500/20' : ''
+      }`}
+    >
       <div className="space-y-3.5">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3
-              className="truncate text-[15px] font-semibold text-stone-900 dark:text-white"
-              title={form.title}
-            >
-              {form.title}
-            </h3>
-            <p className="mt-0.5 truncate text-xs text-stone-500 dark:text-zinc-400">
-              {form.accountEmail}
-            </p>
+          <div className="flex min-w-0 items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => onToggleSelect(form.id)}
+              aria-label={`Select ${form.title}`}
+              className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-stone-300 accent-emerald-600"
+            />
+            <div className="min-w-0">
+              <h3
+                className="truncate text-[15px] font-semibold text-stone-900 dark:text-white"
+                title={form.title}
+              >
+                {form.title}
+              </h3>
+              <p className="mt-0.5 truncate text-xs text-stone-500 dark:text-zinc-400">
+                {form.accountEmail}
+              </p>
+            </div>
           </div>
           {statusBadge()}
         </div>
@@ -155,10 +179,10 @@ export function FormCard({
         {/* Response Metric + Visual Bar */}
         <div className="space-y-1.5 rounded-xl border border-stone-100 bg-stone-50/80 p-3 dark:border-zinc-800/80 dark:bg-zinc-950/60">
           <div className="flex items-center justify-between text-xs">
-            <div className="inline-flex items-center gap-1.5 font-semibold text-stone-900 dark:text-zinc-100">
+            <div className="inline-flex items-center gap-1.5 font-mono font-semibold text-stone-900 dark:text-zinc-100">
               <Users className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>{form.responseCount.toLocaleString()}</span>
-              <span className="font-normal text-stone-500 dark:text-zinc-400">
+              <AnimatedNumber value={form.responseCount} />
+              <span className="font-sans font-normal text-stone-500 dark:text-zinc-400">
                 responses
               </span>
             </div>
@@ -314,22 +338,45 @@ export function FormCard({
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={handleCopyResponderLink}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />{' '}
-                Copied
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" /> Copy Link
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleCopyResponderLink}
+              className="inline-flex items-center gap-1 rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />{' '}
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" /> Link
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenQr(form)}
+              title="Generate QR Code"
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            >
+              <QrCode className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewResponses(form)}
+              disabled={!isAccountActive}
+              title={
+                !isAccountActive
+                  ? 'Reconnect account to preview responses'
+                  : 'Preview responses in-app'
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-45 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            >
+              <Table2 className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+            </button>
+          </div>
 
           <div className="flex items-center gap-1.5">
             {form.linkedSheetUrl && (
