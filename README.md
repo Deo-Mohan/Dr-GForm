@@ -102,6 +102,14 @@ Because Dr. GForm is a 100% static React + Vite app, it works out of the box on 
 
 ---
 
+## Documentation
+- [Architecture & System Design](./docs/ARCHITECTURE.md)
+- [User & Coordinator Guide](./docs/USER_GUIDE.md)
+- [Security, Privacy & Developer Reference](./docs/SECURITY_AND_DEV.md)
+- [Security Policy](./SECURITY.md)
+
+---
+
 ## Security & Provenance
 - See [SECURITY.md](./SECURITY.md) for our strict CSP, `sessionStorage` token policy, and GitHub hygiene rules.
 - Includes build-time provenance metadata (`window.__DR_GFORM_PROVENANCE__`) and zero-width steganographic watermarking ([src/lib/provenance.ts](./src/lib/provenance.ts)).
