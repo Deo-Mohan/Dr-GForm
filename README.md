@@ -54,16 +54,13 @@ Teachers and coordinators often manage forms across personal, departmental, exam
 
 ---
 
-## Architecture
+## Architecture & AI Privacy Pipeline
 
-```mermaid
-flowchart LR
-    U["Coordinator Browser (React + Vite)"] -->|"OAuth2 GIS (sessionStorage)"| G["Google Drive / Forms / Sheets APIs"]
-    U -->|"Local Cache & Tags"| LS["localStorage"]
-    U -->|"PII-Stripped Text"| AI["Cloud AI (Gemini / OpenAI / Groq)"]
-    U -->|"Offline Fallback (~23 MB)"| ML["Transformers.js ONNX (WebAssembly)"]
-    U -.->|"Optional Code.gs"| GAS["Google Apps Script (Scheduled Close & Digests)"]
-```
+![Dr. GForm System Architecture](./docs/diagrams/architecture.png)
+
+![Dual AI & Privacy Shield Pipeline](./docs/diagrams/ai_privacy_flow.png)
+
+*(Diagrams generated with Python via [`scripts/generate_diagrams.py`](./scripts/generate_diagrams.py).)*
 
 ---
 
