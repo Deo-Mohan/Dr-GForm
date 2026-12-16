@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; worker-src 'self' blob:; connect-src 'self' blob: https://accounts.google.com https://www.googleapis.com https://forms.googleapis.com https://sheets.googleapis.com https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://openrouter.ai http://localhost:11434 https://huggingface.co https://*.hf.co https://cdn.jsdelivr.net; frame-src https://accounts.google.com;"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <meta name="author" content="Krishna Mohan Kumar" />
+    <meta name="generator" content="Dr. GForm Multi-Account Control Panel" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Dr. GForm — Multi-Account Google Forms Control Panel</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  </head>
+  <body class="bg-[#FAF9F6] text-stone-900 antialiased selection:bg-emerald-500/20 dark:bg-zinc-950 dark:text-zinc-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
