@@ -86,7 +86,7 @@ export function DevelopersPage() {
             <div className="relative shrink-0 self-start">
               <div className="rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-amber-500 p-0.5 shadow-md">
                 <img
-                  src="/illustrations/krishna-avatar.jpg"
+                  src={`${import.meta.env.BASE_URL}illustrations/krishna-avatar.jpg`}
                   alt="Krishna Mohan Kumar"
                   className="h-24 w-24 rounded-[14px] object-cover"
                 />
@@ -99,7 +99,7 @@ export function DevelopersPage() {
             <div className="space-y-2">
               <AnimatedBadge>
                 <svg className="h-3.5 w-3.5" aria-hidden="true">
-                  <use href="/icons.svg#social-icon" />
+                  <use href={`${import.meta.env.BASE_URL}icons.svg#social-icon`} />
                 </svg>
                 <span>Creator &amp; Lead Engineer</span>
               </AnimatedBadge>

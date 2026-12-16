@@ -91,7 +91,7 @@ export function PrivacyPage() {
           </div>
           <div className="flex justify-center lg:col-span-4">
             <img
-              src="/illustrations/undraw_protection-enabled_pve7.svg"
+              src={`${import.meta.env.BASE_URL}illustrations/undraw_protection-enabled_pve7.svg`}
               alt="Privacy protection enabled illustration"
               className="animate-float-slow h-44 w-auto select-none"
             />

@@ -113,7 +113,7 @@ export function GuidePage({
           <div className="lg:col-span-8">
             <AnimatedBadge>
               <svg className="h-3.5 w-3.5" aria-hidden="true">
-                <use href="/icons.svg#documentation-icon" />
+                <use href={`${import.meta.env.BASE_URL}icons.svg#documentation-icon`} />
               </svg>
               <span>Step-by-Step Setup Guide</span>
             </AnimatedBadge>
@@ -135,7 +135,7 @@ export function GuidePage({
           </div>
           <div className="flex justify-center lg:col-span-4">
             <img
-              src="/illustrations/undraw_work-emails_3qkc.svg"
+              src={`${import.meta.env.BASE_URL}illustrations/undraw_work-emails_3qkc.svg`}
               alt="Linking multiple Gmail accounts"
               className="animate-float-slow h-44 w-auto select-none"
             />

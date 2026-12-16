@@ -1,4 +1,8 @@
-export function Backdrop({ src = '/brand/background.svg' }: { src?: string }) {
+export function Backdrop({
+  src = `${import.meta.env.BASE_URL}brand/background.svg`,
+}: {
+  src?: string;
+}) {
   return (
     <img
       src={src}

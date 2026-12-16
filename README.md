@@ -89,15 +89,16 @@ npm run dev
 
 ---
 
-## Deployment (Vercel vs GitHub Pages)
-Because Dr. GForm is a 100% static React + Vite app, you can host it for free on either **Vercel** (recommended) or **GitHub Pages**:
+## Deployment (GitHub Pages & Vercel)
+Because Dr. GForm is a 100% static React + Vite app, it works out of the box on both **GitHub Pages** and **Vercel**:
 
-1. **Vercel (Recommended — Zero Config):**
+1. **GitHub Pages (Pre-Configured):**
+   - Go to your repository **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
+   - Every push to `main` automatically runs [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) and publishes to `https://deo-mohan.github.io/Dr-GForm/`.
+   - Add `https://deo-mohan.github.io` to **Authorized JavaScript origins** in Google Cloud Console.
+2. **Vercel (Zero Config):**
    - Import `Deo-Mohan/Dr-GForm` on [vercel.com](https://vercel.com), keep the Vite defaults (`npm run build` / `dist`), and deploy.
    - Add your `https://your-app.vercel.app` URL to **Authorized JavaScript origins** in Google Cloud Console.
-2. **GitHub Pages:**
-   - Set `base: '/Dr-GForm/'` in `vite.config.ts` (or use a custom domain), build `dist/`, and publish via GitHub Actions (`actions/deploy-pages`).
-   - Add `https://deo-mohan.github.io` to **Authorized JavaScript origins** in Google Cloud Console.
 
 ---
 

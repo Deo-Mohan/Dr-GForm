@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: process.env.VITE_BASE_PATH || '/',
   plugins: [react(), tailwindcss()],
   define: {
     __DR_GFORM_BUILD_TIME__: JSON.stringify(new Date().toISOString()),

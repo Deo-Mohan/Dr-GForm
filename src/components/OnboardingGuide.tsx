@@ -93,7 +93,7 @@ export function OnboardingGuide({
 
         <div className="flex justify-center lg:col-span-5">
           <img
-            src="/illustrations/undraw_organizing-work_gmo9.svg"
+            src={`${import.meta.env.BASE_URL}illustrations/undraw_organizing-work_gmo9.svg`}
             alt="Organizing multiple Google Forms across accounts"
             className="animate-float-slow h-52 w-auto select-none drop-shadow-sm sm:h-60"
           />

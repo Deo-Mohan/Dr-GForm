@@ -216,7 +216,7 @@ export function FeaturesPage({
           </div>
           <div className="flex justify-center lg:col-span-4">
             <img
-              src="/illustrations/undraw_document-review_lfir.svg"
+              src={`${import.meta.env.BASE_URL}illustrations/undraw_document-review_lfir.svg`}
               alt="Reviewing and managing Google Forms"
               className="animate-float-slow h-44 w-auto select-none"
             />

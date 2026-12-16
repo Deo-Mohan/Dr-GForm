@@ -118,7 +118,7 @@ export function LandingPage({
             className="flex justify-center lg:col-span-5"
           >
             <img
-              src="/illustrations/undraw_organizing-work_gmo9.svg"
+              src={`${import.meta.env.BASE_URL}illustrations/undraw_organizing-work_gmo9.svg`}
               alt="Dr. GForm multi-account workspace illustration"
               className="animate-float-slow h-56 w-auto select-none drop-shadow-sm sm:h-64"
             />
